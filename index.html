@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#1055c9">
+  <title>FunnyFall • Panda Drop</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="assets/panda.png" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="core/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="popups.css">
+  <script defer src="splash.js"></script>
+  <script defer src="core/vendor-data.js"></script>
+  <script defer src="core/sim.js"></script>
+  <script defer src="core/basket-settle.js"></script>
+  <script defer src="core/model.js"></script>
+  <script defer src="core/room.js"></script>
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <div class="panorama-bg" aria-hidden="true"></div>
+
+  <div id="app-frame">
+    <!-- Home / Meta screens -->
+    <section id="screen-home" class="screen" aria-label="Home">
+      <div class="pd-sky" aria-hidden="true"><div class="pd-clouds"></div></div>
+    </section>
+
+    <section id="screen-shop" class="screen" hidden aria-label="Shop">
+      <div class="pd-sky" aria-hidden="true"><div class="pd-clouds"></div></div>
+    </section>
+
+    <section id="screen-toys" class="screen" hidden aria-label="Toys and Levels">
+      <div class="pd-sky" aria-hidden="true"><div class="pd-clouds"></div></div>
+    </section>
+
+    <!-- Play screen -->
+    <section id="screen-play" class="screen" hidden aria-label="Gameplay">
+      <header class="play-hud">
+        <div class="hud-row">
+          <div class="hud-level-box">
+            <span>LEVEL</span>
+            <strong id="hud-level-num">1</strong>
+          </div>
+          <div id="hud-tray" class="hud-tray" aria-label="Pin tray">
+            <div class="hud-slot"></div>
+            <div class="hud-slot"></div>
+            <div class="hud-slot"></div>
+            <div class="hud-slot"></div>
+            <div class="hud-slot"></div>
+            <div class="hud-slot"></div>
+            <div class="hud-slot"></div>
+          </div>
+          <button id="hud-pause" class="hud-pause-btn" type="button" aria-label="Pause game">
+            <i></i><i></i>
+          </button>
+        </div>
+        <div id="hud-fps" class="hud-fps" hidden>-- FPS</div>
+        <div id="hud-focus-bar" class="hud-focus-bar" hidden></div>
+      </header>
+
+      <div id="play-stage" class="play-stage">
+        <div id="board-frame" class="board-frame">
+          <canvas id="board"></canvas>
+          <canvas id="grip"></canvas>
+          <canvas id="model"></canvas>
+          <canvas id="face"></canvas>
+        </div>
+      </div>
+
+      <canvas id="play-overlay" aria-hidden="true"></canvas>
+    </section>
+
+    <!-- Splash screen (visible immediately on load) -->
+    <section id="splash" aria-label="Loading FunnyFall">
+      <div class="pd-sky" aria-hidden="true"><div class="pd-clouds"></div></div>
+      <div class="splash-brand">
+        <div class="pd-logo">FUNNY<b>FALL</b></div>
+      </div>
+      <div class="splash-hero">
+        <img src="assets/panda.png" alt="Panda Drop">
+      </div>
+      <div class="splash-foot">
+        <div id="splash-status" class="splash-status" role="status">Loading Panda Drop…</div>
+        <div class="splash-bar"><div id="splash-fill" class="splash-fill"></div></div>
+        <div id="splash-tap" class="splash-tap">Tap anywhere to continue</div>
+      </div>
+    </section>
+
+    <!-- Transition curtain -->
+    <div id="curtain" aria-hidden="true">
+      <img src="assets/panda.png" alt="">
+    </div>
+
+    <!-- Shared Panda Drop Popup Dialog -->
+    <dialog id="game-panel" class="plush-popup" aria-labelledby="panel-title">
+      <div class="popup-wrap">
+        <h2 class="popup-ribbon" id="panel-title">Notice</h2>
+        <form class="popup-close-form"><button type="button" class="popup-close" aria-label="Close">×</button></form>
+        <div class="panel-body"></div>
+        <div class="panel-actions"></div>
+      </div>
+    </dialog>
+  </div>
+</body>
+</html>
