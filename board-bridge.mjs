@@ -11,7 +11,7 @@ const PEG_COLORS = [
 ];
 
 const CROP = 164;
-const CELEBRATION_WAIT_SEC = 1.55; // Hold celebration confetti before opening Win popup
+const CELEBRATION_WAIT_SEC = 1.65; // Hold full Unity-style confetti & golden rays before Victory popup
 const easePin = u => u * u * (3 - 2 * u);
 const smoothstep = (a, b, t) => {
   const u = Math.max(0, Math.min(1, t));
@@ -79,6 +79,8 @@ export function createBoardBridge({
   let winNotified = false;
   let fullNotified = false;
   let catchBeat = null;
+  let lastCatchAt = -10;
+  let finishAt = -10;
   let contact = null;
   let winFX = null;
   let nudgeUntil = -1;
@@ -460,6 +462,74 @@ export function createBoardBridge({
     fg.drawImage(basketFront, 0, a - 12, W, 230);
   }
 
+  function paintCelebration(targetG) {
+    if (!run || reduce) return;
+    const t = visualTime();
+    const mouthX = 270;
+    const mouthY = run.lip + 21 - cam;
+
+    // 1. Golden mouth glow + 15 sunburst rays (matching NativeEffects.cs)
+    const pulse = t - lastCatchAt;
+    if (lastCatchAt >= 0 && pulse >= 0 && pulse < 0.90) {
+      const strength = Math.exp(-3 * pulse);
+      targetG.save();
+      const glow = targetG.createRadialGradient(mouthX, mouthY, 8, mouthX, mouthY, 230);
+      glow.addColorStop(0, `rgba(255, 239, 151, ${(0.74 * strength).toFixed(3)})`);
+      glow.addColorStop(0.55, `rgba(255, 214, 92, ${(0.34 * strength).toFixed(3)})`);
+      glow.addColorStop(1, 'rgba(255, 214, 92, 0)');
+      targetG.fillStyle = glow;
+      targetG.beginPath();
+      targetG.arc(mouthX, mouthY, 230, 0, TAU);
+      targetG.fill();
+
+      for (let i = 0; i < 15; i++) {
+        const angle = i * 0.19 - 2.9 + 0.13 * Math.sin(pulse * 4);
+        const dx = Math.cos(angle);
+        const dy = Math.sin(angle);
+        const len = (210 + 95 * Math.cos(i * 13)) * (1 - Math.exp(-13 * pulse));
+        const halfW = 10 + 6 * Math.sin(i);
+        const ex = mouthX + dx * len;
+        const ey = mouthY + dy * len;
+        const rayGrad = targetG.createLinearGradient(mouthX, mouthY, ex, ey);
+        rayGrad.addColorStop(0, `rgba(255, 224, 112, ${(0.88 * strength).toFixed(3)})`);
+        rayGrad.addColorStop(1, 'rgba(255, 224, 112, 0)');
+        targetG.fillStyle = rayGrad;
+        targetG.beginPath();
+        targetG.moveTo(mouthX, mouthY);
+        targetG.lineTo(ex - (-dy) * halfW, ey - dx * halfW);
+        targetG.lineTo(ex + (-dy) * halfW, ey + dx * halfW);
+        targetG.closePath();
+        targetG.fill();
+      }
+      targetG.restore();
+    }
+
+    // 2. 11 large golden stars launching upward in a fan arc (matching NativeEffects.cs)
+    if (finishAt >= 0) {
+      const age = t - finishAt;
+      if (age >= 0 && age < 1.35) {
+        targetG.save();
+        for (let i = 0; i < 11; i++) {
+          const st = age - i * 0.024;
+          if (st <= 0 || st >= 0.96) continue;
+          const x = mouthX + (i - 5) * 43 * (1 - Math.exp(-6 * st));
+          const y = mouthY - (260 + 170 * Math.cos(i * 3)) * st + 150 * st * st - 70;
+          const r = (12 + 7 * Math.sin(i + 9 * st)) * Math.sin(Math.PI * clamp(st / 0.93, 0, 1));
+          if (r <= 0.5) continue;
+          const sg = targetG.createRadialGradient(x, y, 0, x, y, r * 2.2);
+          sg.addColorStop(0, 'rgba(255, 239, 151, 0.45)');
+          sg.addColorStop(1, 'rgba(255, 239, 151, 0)');
+          targetG.fillStyle = sg;
+          targetG.beginPath();
+          targetG.arc(x, y, r * 2.2, 0, TAU);
+          targetG.fill();
+          starPath(targetG, x, y, r, '#ffef97', '#fffde8', 5, i + 3 * st);
+        }
+        targetG.restore();
+      }
+    }
+  }
+
   function paintFX(targetG, screenLayer) {
     const t = visualTime();
     for (const f of fx) {
@@ -471,12 +541,13 @@ export function createBoardBridge({
       if (f.paper) {
         const age = t - f.at;
         const drag = (1 - Math.exp(-2.6 * age)) / 2.6;
+        const tilt = Math.cos(f.a + age * f.spin * 0.55);
         targetG.translate(f.x + f.dx * drag + age * 18 * Math.sin(f.a + age * 8), f.y - cam + f.dy * age + 655 * age * age);
         targetG.globalAlpha = clamp((1 - u) * 4, 0, 1);
         targetG.rotate(f.a + age * f.spin);
-        targetG.scale(0.32 + 0.68 * Math.abs(Math.cos(age * f.spin * 0.55)), 1);
-        targetG.fillStyle = f.c;
-        targetG.fillRect(-f.r, -f.r * 0.55, 2 * f.r, 1.1 * f.r);
+        targetG.scale(0.24 + 0.76 * Math.abs(tilt), 1);
+        targetG.fillStyle = tilt >= 0 ? f.c : f.fold;
+        targetG.fillRect(-f.r, -f.r * 0.56, 2 * f.r, 1.12 * f.r);
       } else {
         const px = f.x + u * f.dx;
         const py = (screenLayer ? f.y : f.y - cam) + u * f.dy + 165 * u * u;
@@ -674,6 +745,7 @@ export function createBoardBridge({
     fg.clearRect(0, 0, W, Hv);
     drawField();
     drawBinFront();
+    paintCelebration(fg);
     paintFX(fg, false);
     drawTutorial();
     drawUnifiedOverlay();
@@ -700,22 +772,35 @@ export function createBoardBridge({
   }
 
   function spawnConfetti(y) {
-    winFX = { at: run.time, y };
+    const nowT = visualTime();
+    winFX = { at: nowT, y };
     if (reduce) return;
-    const inks = ['#20e9ff', '#ffce27', '#fd4e8a', '#77e937', '#ff792c', '#b372ff', '#fff7f4'];
+    const inks = [
+      ['#ff468c', '#c81c5c'],
+      ['#2ca5ff', '#166ec2'],
+      ['#ffd62a', '#d99e08'],
+      ['#8ef240', '#4eb814'],
+      ['#2df2f5', '#0eabb3'],
+      ['#c67dff', '#8a40d1'],
+      ['#ff5c40', '#c72e19'],
+      ['#ffa93b', '#d47412'],
+      ['#ffffff', '#d8e8ff'],
+    ];
     const rand = seeded(8039 + run.level);
     for (let i = 0; i < 162; i++) {
-      const speed = 560 + rand() * 1020;
-      const angle = (rand() - 0.5) * 1.02;
+      const speed = 580 + rand() * 1060;
+      const angle = (rand() - 0.5) * 1.06;
+      const pair = inks[i % inks.length];
       fx.push({
         x: 222 + 96 * rand(),
-        y: y + 29,
-        at: run.time + 0.035 + rand() * 0.135,
-        life: 0.76 + rand() * 0.46,
+        y: y + 24,
+        at: nowT + 0.025 + rand() * 0.14,
+        life: 1.05 + rand() * 0.62,
         dx: Math.sin(angle) * speed,
         dy: -Math.cos(angle) * speed,
-        c: inks[i % inks.length],
-        r: 3 + rand() * 4.5,
+        c: pair[0],
+        fold: pair[1],
+        r: 4.2 + rand() * 5.2,
         spin: 9 + rand() * 18,
         a: rand() * TAU,
         paper: true,
@@ -782,9 +867,13 @@ export function createBoardBridge({
     } else if (e.type === 'toy-catch') {
       model?.markCaptured(run, e.owner, e.t);
       catchBeat = { time: e.t };
+      lastCatchAt = visualTime();
+      burst(270, run.lip, -1, 22, false);
       audio?.playSfx('toyCatch');
     } else if (e.type === 'catch') {
       catchBeat = { time: e.t };
+      lastCatchAt = visualTime();
+      finishAt = visualTime();
       spawnConfetti(run.lip);
       audio?.playSfx('basket');
     } else if (e.type === 'win') {
@@ -820,6 +909,8 @@ export function createBoardBridge({
     winNotified = false;
     fullNotified = false;
     catchBeat = null;
+    lastCatchAt = -10;
+    finishAt = -10;
     contact = null;
     winFX = null;
     focus = -1;
@@ -974,7 +1065,8 @@ export function createBoardBridge({
         acc -= 1 / HZ;
       }
       syncCamera(dt);
-      fx = fx.filter(x => run.time - x.at < x.life);
+      const vt = visualTime();
+      fx = fx.filter(x => vt - x.at < x.life);
       for (let i = tapRings.length - 1; i >= 0; i--) {
         if (run.time - tapRings[i].at >= tapRings[i].life) tapRings.splice(i, 1);
       }

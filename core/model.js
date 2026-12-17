@@ -270,11 +270,11 @@ function makeModel(canvas,data,reduce=false){
    if(!Number.isFinite(heroTop))heroTop=pose[1]-30;
    if(!Number.isFinite(minY)){minY=heroTop;maxY=pose[1]+48;}
    const dense=run.targets.length>1,span=Math.max(1,max-min),initialX=(min+max)/2,destX=dense?(owner===0?199:341):270;
-   const scale=clamp((dense?135:284)/span,.53,1);
+   const scale=clamp((dense?145:276)/span,.56,1);
    const cy=(minY+maxY)/2, height=Math.max(64,(maxY-minY)*scale),width=Math.max(55,span*scale*.82);
-   // A basket interior seat is set in view-space against the real art scale:
-   // only the top of a limb should peek above the 40 px front rim.
-   const restTop=run.lip+22;
+   // Seat the captured toy visibly inside the open basket mouth so its head/upper body
+   // peeks clearly above the front rim (lip + 40), matching Unity SupportBasket.
+   const restTop=run.lip-18;
    const floor=restTop+(cy-minY)*scale+height/2;
    const velo=core?.b.getLinearVelocity(),spin=core?.b.getAngularVelocity()??0;
    const sim=BasketSettle.make(planck,{rawY:Math.min(cy,floor-height/2-14),destX,width,height,floor,vx:velo?.x??0,vy:velo?.y??6,spin,
@@ -285,9 +285,9 @@ function makeModel(canvas,data,reduce=false){
    // Keep clipping in the same GPU pass as the toy instead of re-layering the
    // WebGL element with a changing CSS clip-path on every camera frame.
    const w=canvas.width,h=canvas.height;
-   const edge=Math.round(h*clamp(1-(lip+15)/height,0,1));
+   const edge=Math.round(h*clamp(1-(lip+32)/height,0,1));
    if(edge<=0)return;
-   const bottom=Math.round(h*clamp(1-(lip+42)/height,0,1)),side=Math.round(w*.21);
+   const bottom=Math.round(h*clamp(1-(lip+50)/height,0,1)),side=Math.round(w*.21);
    ren.setScissorTest(true);
    if(bottom>0){ren.setScissor(0,0,w,bottom);ren.clearColor()}
    ren.setScissor(0,bottom,side,edge-bottom);ren.clearColor();

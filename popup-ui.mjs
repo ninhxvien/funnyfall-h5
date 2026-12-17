@@ -39,20 +39,20 @@ export function createPopupManager({ audio } = {}) {
     panel.dataset.closing = String(token);
     playSfx('popupClose');
     lifeTimerTextEl = null;
+    const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
     const finish = () => {
       if (panel.dataset.closing !== String(token)) return;
       delete panel.dataset.closing;
+      panel.classList.remove('is-closing');
       panel.close(reason);
       after?.();
     };
-    const exit = typeof panel.animate === 'function'
-      ? panel.animate(
-          [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(6px) scale(0.94)' }],
-          { duration: 165, easing: 'ease-in' }
-        )
-      : null;
-    if (exit?.finished) exit.finished.then(finish, finish);
-    else finish();
+    if (reduced) {
+      finish();
+      return;
+    }
+    panel.classList.add('is-closing');
+    setTimeout(finish, 245);
   }
 
   panel.addEventListener('cancel', e => {
@@ -74,6 +74,7 @@ export function createPopupManager({ audio } = {}) {
     const wasOpen = Boolean(panel.open && !panel.dataset.closing);
     generation++;
     if (panel.dataset.closing) delete panel.dataset.closing;
+    panel.classList.remove('is-closing');
     panel.dataset.kind = kind;
     panel.dataset.locked = locked ? '1' : '0';
     dismissHandler = onDismiss || null;
