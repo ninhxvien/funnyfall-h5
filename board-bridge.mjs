@@ -39,7 +39,8 @@ export function createBoardBridge({
   onMove,
 }) {
   const { Run, W, H, HZ, S, clamp } = ToyMechanics;
-  let reduce = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  // Always keep full animations enabled (never suppress confetti, bounce, or motion).
+  let reduce = false;
 
   let run = null;
   let model = null;
@@ -365,9 +366,9 @@ export function createBoardBridge({
   }
 
   function impactShake() {
-    if (!catchBeat || reduce) return 0;
+    if (!catchBeat) return 0;
     const age = visualTime() - catchBeat.time;
-    return age >= 0 ? Math.sin(age * 27) * Math.exp(-age * 9) * 3.4 : 0;
+    return age >= 0 ? Math.sin(age * 27) * Math.exp(-age * 7.2) * 6.8 : 0;
   }
 
   function drawBackground() {
@@ -457,8 +458,18 @@ export function createBoardBridge({
   }
 
   function drawBinFront() {
-    const a = run.lip - cam + Math.round(impactShake() * 4) / 4;
+    const shake = impactShake();
+    const a = run.lip - cam + Math.round(shake * 4) / 4;
     if (a < -180 || a > Hv + 42 || !basketFront) return;
+    if (Math.abs(shake) > 0.08) {
+      const sq = clamp(shake * 0.0085, -0.05, 0.05);
+      fg.save();
+      fg.translate(W * 0.5, a + 100);
+      fg.scale(1 + sq, 1 - sq);
+      fg.drawImage(basketFront, -W * 0.5, -112, W, 230);
+      fg.restore();
+      return;
+    }
     fg.drawImage(basketFront, 0, a - 12, W, 230);
   }
 
@@ -540,10 +551,12 @@ export function createBoardBridge({
       targetG.globalAlpha = Math.pow(1 - u, 0.71);
       if (f.paper) {
         const age = t - f.at;
-        const drag = (1 - Math.exp(-2.6 * age)) / 2.6;
+        const drag = (1 - Math.exp(-2.2 * age)) / 2.2;
         const tilt = Math.cos(f.a + age * f.spin * 0.55);
-        targetG.translate(f.x + f.dx * drag + age * 18 * Math.sin(f.a + age * 8), f.y - cam + f.dy * age + 655 * age * age);
-        targetG.globalAlpha = clamp((1 - u) * 4, 0, 1);
+        const px = f.x + f.dx * drag + age * 22 * Math.sin(f.a + age * 7.5);
+        const py = (screenLayer ? f.y : f.y - cam) + f.dy * drag + 420 * age * age;
+        targetG.translate(px, py);
+        targetG.globalAlpha = clamp((1 - u) * 3.8, 0, 1);
         targetG.rotate(f.a + age * f.spin);
         targetG.scale(0.24 + 0.76 * Math.abs(tilt), 1);
         targetG.fillStyle = tilt >= 0 ? f.c : f.fold;
@@ -774,7 +787,6 @@ export function createBoardBridge({
   function spawnConfetti(y) {
     const nowT = visualTime();
     winFX = { at: nowT, y };
-    if (reduce) return;
     const inks = [
       ['#ff468c', '#c81c5c'],
       ['#2ca5ff', '#166ec2'],
@@ -787,24 +799,47 @@ export function createBoardBridge({
       ['#ffffff', '#d8e8ff'],
     ];
     const rand = seeded(8039 + run.level);
-    for (let i = 0; i < 162; i++) {
-      const speed = 580 + rand() * 1060;
-      const angle = (rand() - 0.5) * 1.06;
+    // Layer 1: 180 vivid confetti pieces erupting from inside the basket mouth
+    for (let i = 0; i < 180; i++) {
+      const speed = 780 + rand() * 1250;
+      const angle = (rand() - 0.5) * 1.12;
       const pair = inks[i % inks.length];
       fx.push({
-        x: 222 + 96 * rand(),
-        y: y + 24,
-        at: nowT + 0.025 + rand() * 0.14,
-        life: 1.05 + rand() * 0.62,
+        x: 214 + 112 * rand(),
+        y: y + 20,
+        at: nowT + 0.015 + rand() * 0.16,
+        life: 1.55 + rand() * 0.75,
         dx: Math.sin(angle) * speed,
         dy: -Math.cos(angle) * speed,
         c: pair[0],
         fold: pair[1],
-        r: 4.2 + rand() * 5.2,
-        spin: 9 + rand() * 18,
+        r: 5.5 + rand() * 5.0,
+        spin: 8 + rand() * 16,
         a: rand() * TAU,
         paper: true,
         screen: false,
+      });
+    }
+    // Layer 2: 72 celebratory screen-space confetti pieces firing from left & right cannons
+    for (let i = 0; i < 72; i++) {
+      const fromLeft = i % 2 === 0;
+      const pair = inks[(i * 3) % inks.length];
+      const vx = (fromLeft ? 1 : -1) * (240 + rand() * 440);
+      const vy = -(540 + rand() * 680);
+      fx.push({
+        x: fromLeft ? 18 : ovW - 18,
+        y: ovH * (0.42 + rand() * 0.28),
+        at: nowT + 0.08 + rand() * 0.22,
+        life: 1.45 + rand() * 0.65,
+        dx: vx,
+        dy: vy,
+        c: pair[0],
+        fold: pair[1],
+        r: 5.0 + rand() * 4.5,
+        spin: 9 + rand() * 16,
+        a: rand() * TAU,
+        paper: true,
+        screen: true,
       });
     }
   }
@@ -1266,8 +1301,8 @@ export function createBoardBridge({
       focus = index;
       emitState();
     },
-    setReducedMotion(flag) {
-      reduce = Boolean(flag);
+    setReducedMotion() {
+      reduce = false;
     },
     rescue({ free = true } = {}) {
       if (!run || run.mode !== 'full') return false;

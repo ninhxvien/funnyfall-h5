@@ -376,8 +376,7 @@ export function updatePlayHud({ snap, showFps, onSelectFocus, onFocusVisibilityC
 
 export async function playCurtainTransition(taskFn) {
   const curtain = document.querySelector('#curtain');
-  const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-  if (!curtain || reduced) {
+  if (!curtain) {
     await taskFn();
     return;
   }

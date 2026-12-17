@@ -39,7 +39,6 @@ export function createPopupManager({ audio } = {}) {
     panel.dataset.closing = String(token);
     playSfx('popupClose');
     lifeTimerTextEl = null;
-    const reduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
     const finish = () => {
       if (panel.dataset.closing !== String(token)) return;
       delete panel.dataset.closing;
@@ -47,10 +46,6 @@ export function createPopupManager({ audio } = {}) {
       panel.close(reason);
       after?.();
     };
-    if (reduced) {
-      finish();
-      return;
-    }
     panel.classList.add('is-closing');
     setTimeout(finish, 245);
   }

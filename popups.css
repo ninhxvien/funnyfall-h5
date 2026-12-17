@@ -384,13 +384,4 @@
   border-color: #ffc5bf;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .plush-popup[open],
-  .plush-popup::backdrop,
-  .plush-popup.is-closing,
-  .plush-popup.is-closing::backdrop,
-  .plush-popup[open] .popup-close,
-  .plush-popup .popup-wrap.popup-swap {
-    animation: none !important;
-  }
-}
+/* Full popup animations always enabled */

@@ -308,19 +308,23 @@ function makeModel(canvas,data,reduce=false){
    rig.scale.set(1+squash*.55,1-squash,1);
    rig.position.set(squash?-contact.x*squash*.55:0,squash?-contact.y*squash:0,0);
    key+=':'+Math.round(squash*4096)+':'+Math.round(lip*8);
-   for(const item of captured.values())item.pose=item.sim.at(reduce?1.35:Math.max(0,time-item.t));
+   for(const item of captured.values())item.pose=item.sim.at(Math.max(0,time-item.t));
    for(let i=0;i<run.parts.length;i++){
      const spec=run.parts[i],b=spec.b,j=3*i,q=b.getPosition();
      let x=blend(previous[j],q.x*S,alpha),y=blend(previous[j+1],q.y*S,alpha),angle=blend(previous[j+2],b.getAngle(),alpha);
      const m=kit.body[i],settle=captured.get(spec.owner),caught=settle?.t;
-     let scale=1;
+     let scale=1, sxMul=1, syMul=1;
      if(settle){
-       // Save the matched position while the model is fully in the basket.
-       // Settle behind the rim without pulling the whole body back out.
-       const pose=settle.parts.get(spec),age=Math.max(0,time-settle.t),u=reduce?1:clamp(age/.16,0,1),ease=u*u*(3-2*u);
+       // Natural physics drop + soft bounce & gentle landing jiggle inside the basket
+       const pose=settle.parts.get(spec),age=Math.max(0,time-settle.t),u=clamp(age/.20,0,1),ease=u*u*(3-2*u);
        const rest=settle.pose;
        scale=blend(1,settle.scale,ease);
-       const A=clamp(rest.a, -.44,.44)*ease,co=Math.cos(A),si=Math.sin(A);
+       const hitAge=rest.first!==null?Math.max(0,age-rest.first):-1;
+       const jiggle=hitAge>=0&&hitAge<.85?Math.sin(hitAge*25)*Math.exp(-hitAge*5.4):0;
+       sxMul=1+jiggle*.12;
+       syMul=1-jiggle*.12;
+       const A=clamp(rest.a,-.52,.52)*ease+jiggle*.05;
+       const co=Math.cos(A),si=Math.sin(A);
        const dx=(pose[0]-settle.initialX)*scale,dy=(pose[1]-settle.cy)*scale;
        x=blend(settle.initialX,rest.x,ease)+dx*co-dy*si;
        y=blend(settle.cy,rest.y,ease)+dx*si+dy*co;angle=pose[2]+A;
@@ -328,9 +332,9 @@ function makeModel(canvas,data,reduce=false){
      m.visible=!spec.spawnAt||run.time>=spec.spawnAt;
      if(m.visible){
        m.position.set(x,-y,0);m.rotation.set(-.020,.018,-angle,'ZXY');
-       m.scale.set(spec.scale[0]*scale,spec.scale[1]*scale,spec.scale[2]*scale);
+       m.scale.set(spec.scale[0]*scale*sxMul,spec.scale[1]*scale*syMul,spec.scale[2]*scale);
      }
-     key+=';'+m.visible+Math.round(x*16)+','+Math.round(y*16)+','+Math.round(angle*2300)+(caught?':'+Math.round(scale*512):'');
+     key+=';'+m.visible+Math.round(x*16)+','+Math.round(y*16)+','+Math.round(angle*2300)+(caught?':'+Math.round(scale*sxMul*512):'');
    }
    if(peel.some(Boolean))key+='@'+Math.round(time*1000);
    if(lastPose!==key){

@@ -905,15 +905,4 @@ button:focus-visible { outline: 3px solid #ffe46b; outline-offset: 2px; }
   filter: drop-shadow(0 8px 14px rgba(10, 24, 72, 0.45));
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .panorama-bg::before,
-  .splash-hero img,
-  .home-panda,
-  .badge-dot,
-  .hud-tray.is-danger .hud-slot:last-child {
-    animation: none !important;
-  }
-  #splash, #curtain, .splash-fill {
-    transition-duration: 1ms !important;
-  }
-}
+/* Full animations always enabled */
